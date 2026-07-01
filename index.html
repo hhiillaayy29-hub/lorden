@@ -1,0 +1,970 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<title>מערכת בדיקה - פעילות ותנועה</title>
+<style>
+  :root{
+    --bg:#0b0d12;
+    --panel:#12151c;
+    --panel2:#171b24;
+    --line:#242a36;
+    --text:#e7eaf0;
+    --sub:#8a92a3;
+    --accent:#5eead4;
+    --accent2:#f472b6;
+    --danger:#f87171;
+    --ok:#4ade80;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--text);
+    font-family:'Segoe UI',system-ui,sans-serif;
+    min-height:100vh;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:24px;
+  }
+  .wrap{
+    width:100%;
+    max-width:920px;
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:18px;
+    padding:28px;
+    box-shadow:0 20px 60px rgba(0,0,0,.45);
+  }
+  h1{
+    margin:0 0 4px;
+    font-size:22px;
+    letter-spacing:.3px;
+  }
+  .sub{
+    color:var(--sub);
+    font-size:13px;
+    margin-bottom:22px;
+  }
+  .grid{
+    display:grid;
+    grid-template-columns:1.1fr .9fr;
+    gap:18px;
+  }
+  @media (max-width:720px){
+    .grid{grid-template-columns:1fr;}
+  }
+  .card{
+    background:var(--panel2);
+    border:1px solid var(--line);
+    border-radius:14px;
+    padding:16px;
+  }
+  .video-box{
+    position:relative;
+    width:100%;
+    aspect-ratio:4/3;
+    background:#000;
+    border-radius:10px;
+    overflow:hidden;
+    border:1px solid var(--line);
+  }
+  video{
+    width:100%;
+    height:100%;
+    object-fit:cover;
+    transform:scaleX(-1);
+  }
+  .motion-badge{
+    position:absolute;
+    top:10px;
+    right:10px;
+    background:rgba(0,0,0,.55);
+    padding:5px 10px;
+    border-radius:20px;
+    font-size:12px;
+    display:flex;
+    align-items:center;
+    gap:6px;
+  }
+  .dot{
+    width:8px;height:8px;border-radius:50%;
+    background:var(--sub);
+    transition:.15s;
+  }
+  .dot.on{background:var(--danger);box-shadow:0 0 8px var(--danger);}
+  .row{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    margin-bottom:12px;
+  }
+  .label{font-size:13px;color:var(--sub);}
+  .value{font-weight:700;font-size:15px;}
+  button{
+    border:none;
+    border-radius:10px;
+    padding:10px 16px;
+    font-size:14px;
+    font-weight:600;
+    cursor:pointer;
+    transition:.15s;
+  }
+  .btn-main{
+    background:var(--accent);
+    color:#052924;
+    width:100%;
+  }
+  .btn-main:hover{filter:brightness(1.08);}
+  .btn-main:disabled{
+    background:var(--line);
+    color:var(--sub);
+    cursor:not-allowed;
+  }
+  .btn-ghost{
+    background:transparent;
+    border:1px solid var(--line);
+    color:var(--text);
+    width:100%;
+    margin-top:8px;
+  }
+  .btn-ghost:hover{border-color:var(--accent);color:var(--accent);}
+  .tone-btn.tone-active{
+    background:var(--accent);
+    color:#052924;
+    border-color:var(--accent);
+  }
+  .status-line{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    font-size:14px;
+    margin-top:14px;
+  }
+  .status-dot{
+    width:10px;height:10px;border-radius:50%;
+    background:var(--sub);
+  }
+  .status-dot.live{background:var(--ok);box-shadow:0 0 8px var(--ok);}
+  .timer{
+    font-size:34px;
+    font-weight:800;
+    text-align:center;
+    letter-spacing:1px;
+    margin:8px 0 4px;
+    font-variant-numeric:tabular-nums;
+  }
+  .timer.warn{color:var(--accent2);}
+  .slider-row{margin-bottom:16px;}
+  .slider-row .top{
+    display:flex;
+    justify-content:space-between;
+    font-size:13px;
+    margin-bottom:6px;
+    color:var(--sub);
+  }
+  input[type=range]{
+    width:100%;
+    accent-color:var(--accent);
+  }
+  .log{
+    margin-top:16px;
+    max-height:140px;
+    overflow-y:auto;
+    font-size:12.5px;
+    color:var(--sub);
+    display:flex;
+    flex-direction:column;
+    gap:4px;
+  }
+  .log div span{color:var(--text);}
+  .flash{
+    animation:flash .5s ease;
+  }
+  @keyframes flash{
+    0%{background:rgba(248,113,113,.25);}
+    100%{background:transparent;}
+  }
+  .hint{
+    font-size:12px;
+    color:var(--sub);
+    margin-top:10px;
+    line-height:1.5;
+  }
+  .full-card{
+    margin-top:18px;
+  }
+  .eye-status{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    margin-top:6px;
+  }
+  .brightness-bar{
+    flex:1;
+    height:8px;
+    background:var(--line);
+    border-radius:6px;
+    overflow:hidden;
+  }
+  .brightness-fill{
+    height:100%;
+    width:0%;
+    background:var(--accent);
+    transition:width .2s, background .2s;
+  }
+  .brightness-fill.low{background:var(--danger);}
+
+  /* Alert modal */
+  .overlay{
+    position:fixed;
+    inset:0;
+    background:rgba(5,6,9,.92);
+    display:none;
+    align-items:center;
+    justify-content:center;
+    z-index:999;
+    flex-direction:column;
+    text-align:center;
+    padding:20px;
+  }
+  .overlay.show{display:flex;}
+  .overlay h2{
+    font-size:30px;
+    margin:0 0 8px;
+    color:var(--danger);
+  }
+  .overlay.alarm h2{
+    animation:pulse .5s infinite;
+  }
+  @keyframes pulse{
+    0%,100%{transform:scale(1);}
+    50%{transform:scale(1.06);}
+  }
+  .overlay p{
+    color:var(--sub);
+    font-size:15px;
+    margin-bottom:24px;
+  }
+  .overlay .countdown{
+    font-size:60px;
+    font-weight:800;
+    color:var(--accent2);
+    margin-bottom:24px;
+    font-variant-numeric:tabular-nums;
+  }
+  .confirm-btn{
+    background:var(--ok);
+    color:#062915;
+    font-size:20px;
+    padding:20px 44px;
+    border-radius:16px;
+    box-shadow:0 0 0 rgba(74,222,128,.5);
+  }
+  .overlay.alarm .confirm-btn{
+    animation:glow 0.6s infinite;
+  }
+  @keyframes glow{
+    0%,100%{box-shadow:0 0 0px rgba(74,222,128,.6);}
+    50%{box-shadow:0 0 40px rgba(74,222,128,.9);}
+  }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <h1>🛰️ מערכת בדיקה — פעילות + תנועה</h1>
+  <div class="sub">מצפצף אם אין תזוזה בעכבר/מקלדת, אם המצלמה מזהה תנועה, ואם נראה שאתה עוצם עיניים בלי לאשר</div>
+
+  <div class="grid">
+    <!-- LEFT: camera -->
+    <div class="card">
+      <div class="video-box">
+        <video id="video" autoplay muted playsinline></video>
+        <div class="motion-badge">
+          <div class="dot" id="motionDot"></div>
+          <span id="motionText">ללא תנועה</span>
+        </div>
+      </div>
+      <button class="btn-main" id="camBtn">📷 הפעל מצלמה</button>
+      <div class="slider-row" style="margin-top:14px;">
+        <div class="top"><span>רגישות תנועה</span><span id="sensVal">15</span></div>
+        <input type="range" id="sensitivity" min="2" max="40" value="15">
+      </div>
+      <div class="hint">רגישות נמוכה = צריך תנועה גדולה יותר כדי לצפצף. רגישות גבוהה = מזהה גם תזוזה קטנה.</div>
+    </div>
+
+    <!-- RIGHT: idle detector -->
+    <div class="card">
+      <div class="row">
+        <span class="label">מצב מעקב פעילות</span>
+        <div class="status-line"><div class="status-dot" id="idleDot"></div><span id="idleStatus">כבוי</span></div>
+      </div>
+
+      <div class="timer" id="timer">01:00</div>
+      <div style="text-align:center;color:var(--sub);font-size:12px;margin-bottom:14px;">זמן עד צפצוף על חוסר פעילות</div>
+
+      <div class="slider-row">
+        <div class="top"><span>סף זמן חוסר פעילות</span><span id="idleVal">10 שניות</span></div>
+        <input type="range" id="idleThreshold" min="10" max="300" step="5" value="10">
+      </div>
+
+      <button class="btn-main" id="idleBtn">▶ הפעל מעקב פעילות</button>
+      <button class="btn-ghost" id="testBeep">🔊 בדוק צפצוף</button>
+
+      <div class="label" style="margin-top:16px;margin-bottom:8px;">🎧 40 טוני עירנות (רקע שקט, לא אזעקה)</div>
+      <div id="toneGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(56px,1fr));gap:6px;max-height:180px;overflow-y:auto;padding:4px;"></div>
+      <div class="hint">כל 40 הטונים בטווח שמיעה בטוח ונוח (150Hz–3000Hz) ובעוצמה נמוכה קבועה — זה מכוון ולא ניתן לשינוי, כדי שאף אחד מהם לא יזיק לשמיעה, גם אם תפעיל אותם לזמן ארוך. לוחצים שוב על אותו טון כדי לעצור.</div>
+      <div class="hint">לגבי "חייב להתריע אם אי אפשר לאשר" — זה כבר ככה במעקב הפעילות למעלה: אין שם כפתור אישור בכלל, רק תזוזה אמיתית עוצרת את הסירנה. וגם באזעקת הערנות, האזעקה תמיד ניתנת לעצירה בלחיצה על "מאשר אחי" — אני לא בונה מנגנון שיכול לתקוע אותך בלי דרך לעצור אותו, זה לא בטיחותי.</div>
+
+      <div class="label" style="margin-top:16px;margin-bottom:8px;">🔇 פלט שמע פרטי (שרק אתה שומע)</div>
+      <button class="btn-ghost" id="enableOutputPicker">אפשר בחירת התקן שמע</button>
+      <select id="audioOutputSelect" style="display:none;width:100%;margin-top:8px;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px;"></select>
+      <div class="hint">כדי שמישהו שאיתך בדיסקורד לא ישמע את הצפצופים, תלבש אוזניות ותבחר אותן כאן כפלט. חשוב: זה קובע רק לאן <b>הדף הזה</b> משמיע קול — זה לא יכול למנוע מדיסקורד "לתפוס" את זה אם אתה משתף אודיו-מערכת בשיחה, ולא מונע מהמיקרופון לקלוט את הרעש אם הוא בורח מהרמקולים. עם אוזניות ובלי שיתוף אודיו-מערכת בדיסקורד — אף אחד לא שומע חוץ ממך. עובד רק בכרום/אדג'.</div>
+
+      <div class="log" id="log"></div>
+    </div>
+  </div>
+
+  <!-- Eye / alertness check -->
+  <div class="card full-card">
+    <div class="row">
+      <span class="label">👁️ בדיקת ערנות — עצימת עיניים</span>
+      <div class="status-line"><div class="status-dot" id="eyeDot"></div><span id="eyeStatus">כבוי</span></div>
+    </div>
+
+    <div class="eye-status">
+      <span class="label" style="white-space:nowrap;">בהירות פנים</span>
+      <div class="brightness-bar"><div class="brightness-fill" id="brightFill"></div></div>
+    </div>
+
+    <div class="slider-row" style="margin-top:16px;">
+      <div class="top"><span>רגישות (כמה ירידה בבהירות = "עיניים עצומות")</span><span id="dropVal">30%</span></div>
+      <input type="range" id="dropThreshold" min="10" max="50" value="30">
+    </div>
+    <div class="slider-row">
+      <div class="top"><span>זמן החזקה לפני התראה</span><span id="sustainVal">1.5 שניות</span></div>
+      <input type="range" id="sustainThreshold" min="5" max="50" value="15">
+    </div>
+
+    <button class="btn-main" id="eyeBtn">▶ הפעל בדיקת ערנות</button>
+
+    <div class="slider-row" style="margin-top:16px;">
+      <div class="top"><span>🔊 עוצמת האזעקה</span><span id="volVal">100%</span></div>
+      <input type="range" id="alarmVolume" min="20" max="100" value="100">
+      <div class="hint" style="margin-top:4px;">זה המקסימום האמיתי שדפדפן יכול לייצר (עוצמת קול = 0-100%). לא קיים "1000" — אבל האסקלציה למטה תדאג שזה ירגיש חזק יותר עם הזמן.</div>
+    </div>
+
+    <div class="label" style="margin-top:14px;margin-bottom:8px;">⏱️ טיימר מהיר "תשאיר אותי ער"</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      <button class="btn-ghost" data-mins="10" style="flex:1;min-width:70px;">10 דק'</button>
+      <button class="btn-ghost" data-mins="20" style="flex:1;min-width:70px;">20 דק'</button>
+      <button class="btn-ghost" data-mins="45" style="flex:1;min-width:70px;">45 דק'</button>
+      <button class="btn-ghost" data-mins="90" style="flex:1;min-width:70px;">90 דק'</button>
+    </div>
+    <div class="hint" id="quickTimerStatus" style="margin-top:6px;">בוחר זמן → בסוף הזמן ייפתח אותו חלון אישור + אזעקה, בלי קשר למצלמה.</div>
+
+    <label style="display:flex;align-items:center;gap:8px;margin-top:14px;font-size:13px;color:var(--sub);cursor:pointer;">
+      <input type="checkbox" id="demoModeCheckbox" style="width:16px;height:16px;accent-color:var(--accent2);">
+      🎮 אין לי מצלמה — מצב הדגמה (מחזיקים <b style="color:var(--text);">רווח (Space)</b> כדי לדמות עיניים עצומות)
+    </label>
+
+    <div class="hint">דורש שהמצלמה תהיה מופעלת, ושהפנים שלך יהיו בערך במרכז הפריים ובתאורה סבירה. כשמזוהה ירידה חדה וממושכת בבהירות באזור הפנים (פרוקסי לעצימת עיניים / ראש שצונח) — נפתח חלון אישור. אם לא מאשרים בזמן — מתחילה אזעקה שלא נפסקת עד לחיצה על "מאשר אחי". במצב הדגמה — אותו דבר, רק שבמקום המצלמה מחזיקים רווח.</div>
+  </div>
+</div>
+
+<!-- Alert overlay -->
+<div class="overlay" id="alertOverlay">
+  <h2 id="alertTitle">⚠️ נראה שאתה עוצם עיניים...</h2>
+  <p id="alertSub">תאשר שאתה ער לפני שהזמן נגמר</p>
+  <div class="countdown" id="alertCountdown">08</div>
+  <button class="confirm-btn" id="confirmBtn">✅ מאשר אחי, אני ער</button>
+</div>
+
+<script>
+// ---------- Beep ----------
+let audioCtx;
+let alarmVolumeLevel = 1.0; // 0.0 - 1.0, this IS the real hardware ceiling for web audio
+
+// Optional private-output routing (so only the chosen device, e.g. headphones, gets sound)
+let outputDestNode = null; // MediaStreamAudioDestinationNode, set once user picks a device
+let sinkAudioEl = null;
+
+function getAudioDestination(){
+  if(!audioCtx) audioCtx = new (window.AudioContext||window.webkitAudioContext)();
+  return outputDestNode || audioCtx.destination;
+}
+
+function beep(freq=880, dur=180, type='sine'){
+  try{
+    if(!audioCtx) audioCtx = new (window.AudioContext||window.webkitAudioContext)();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.value = freq;
+    const peak = 0.35 * alarmVolumeLevel;
+    gain.gain.setValueAtTime(0.0001, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(Math.max(0.001, peak), audioCtx.currentTime + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + dur/1000);
+    osc.connect(gain).connect(getAudioDestination());
+    osc.start();
+    osc.stop(audioCtx.currentTime + dur/1000 + 0.05);
+  }catch(e){ console.error('beep failed', e); }
+}
+document.getElementById('testBeep').addEventListener('click', ()=>beep());
+
+const volSlider = document.getElementById('alarmVolume');
+const volVal = document.getElementById('volVal');
+volSlider.addEventListener('input', ()=>{
+  alarmVolumeLevel = volSlider.value/100;
+  volVal.textContent = volSlider.value + '%';
+});
+
+// ---------- Private audio output (headphones-only) ----------
+const enableOutputBtn = document.getElementById('enableOutputPicker');
+const outputSelect = document.getElementById('audioOutputSelect');
+
+enableOutputBtn.addEventListener('click', async ()=>{
+  if(!audioCtx) audioCtx = new (window.AudioContext||window.webkitAudioContext)();
+  if(!sinkAudioEl){
+    outputDestNode = audioCtx.createMediaStreamDestination();
+    sinkAudioEl = new Audio();
+    sinkAudioEl.srcObject = outputDestNode.stream;
+    sinkAudioEl.autoplay = true;
+    try{ await sinkAudioEl.play(); }catch(e){}
+  }
+  if(typeof sinkAudioEl.setSinkId !== 'function'){
+    addLog('⚠️ הדפדפן הזה לא תומך בבחירת פלט שמע (נסה כרום או אדג׳)');
+    alert('הדפדפן הזה לא תומך בבחירת התקן פלט. נסה כרום או אדג׳.');
+    return;
+  }
+  try{
+    // requesting a mic permission reveals real device labels for enumerateDevices
+    const tmp = await navigator.mediaDevices.getUserMedia({audio:true});
+    tmp.getTracks().forEach(t=>t.stop());
+  }catch(e){ /* labels may stay generic, still works */ }
+
+  const devices = await navigator.mediaDevices.enumerateDevices();
+  const outputs = devices.filter(d=>d.kind === 'audiooutput');
+  outputSelect.innerHTML = '<option value="">ברירת מחדל</option>';
+  outputs.forEach(d=>{
+    const opt = document.createElement('option');
+    opt.value = d.deviceId;
+    opt.textContent = d.label || 'התקן שמע';
+    outputSelect.appendChild(opt);
+  });
+  outputSelect.style.display = 'block';
+  enableOutputBtn.textContent = '✅ בחירת פלט זמינה למטה';
+  addLog('🎧 רשימת התקני שמע נטענה — תבחר אוזניות');
+});
+
+outputSelect.addEventListener('change', async ()=>{
+  if(!sinkAudioEl || typeof sinkAudioEl.setSinkId !== 'function') return;
+  try{
+    await sinkAudioEl.setSinkId(outputSelect.value || 'default');
+    addLog('🎧 הקול עכשיו יוצא רק דרך: ' + (outputSelect.selectedOptions[0]?.textContent || 'ברירת מחדל'));
+  }catch(err){
+    addLog('⚠️ נכשל שינוי פלט שמע: ' + err.message);
+  }
+});
+
+// ---------- Alertness background tones ----------
+let alertnessOsc = null;
+let alertnessGain = null;
+let alertnessFreq = null;
+
+function stopAlertnessTone(){
+  if(alertnessOsc){
+    try{ alertnessOsc.stop(); }catch(e){}
+    alertnessOsc.disconnect();
+    alertnessOsc = null;
+  }
+  document.querySelectorAll('.tone-btn').forEach(b=>b.classList.remove('tone-active'));
+  alertnessFreq = null;
+}
+
+// Build 40 tones, log-spaced across a comfortable, non-harmful hearing range.
+// Hard-capped 150Hz-3000Hz on purpose - this range and the fixed low gain below
+// are not exposed as settings, so there's no way to push a tone outside safe limits.
+const toneGrid = document.getElementById('toneGrid');
+const SAFE_MIN_FREQ = 150, SAFE_MAX_FREQ = 3000, TONE_COUNT = 40;
+for(let i=0; i<TONE_COUNT; i++){
+  const t = i/(TONE_COUNT-1);
+  const freq = Math.round(SAFE_MIN_FREQ * Math.pow(SAFE_MAX_FREQ/SAFE_MIN_FREQ, t));
+  const btn = document.createElement('button');
+  btn.className = 'btn-ghost tone-btn';
+  btn.style.padding = '8px 4px';
+  btn.style.fontSize = '11px';
+  btn.dataset.freq = freq;
+  btn.textContent = freq >= 1000 ? (freq/1000).toFixed(1)+'k' : freq;
+  btn.title = freq + ' Hz';
+  toneGrid.appendChild(btn);
+}
+
+document.querySelectorAll('.tone-btn').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    const freq = parseFloat(btn.dataset.freq);
+    if(alertnessFreq === freq){
+      stopAlertnessTone();
+      addLog('🎧 טון עירנות נעצר');
+      return;
+    }
+    stopAlertnessTone();
+    if(!audioCtx) audioCtx = new (window.AudioContext||window.webkitAudioContext)();
+    alertnessOsc = audioCtx.createOscillator();
+    alertnessGain = audioCtx.createGain();
+    alertnessOsc.type = 'sine';
+    alertnessOsc.frequency.value = freq; // always within SAFE_MIN_FREQ-SAFE_MAX_FREQ, fixed above
+    alertnessGain.gain.value = 0.05; // fixed low, safe gain - intentionally NOT tied to alarmVolumeLevel
+    alertnessOsc.connect(alertnessGain).connect(getAudioDestination());
+    alertnessOsc.start();
+    alertnessFreq = freq;
+    btn.classList.add('tone-active');
+    addLog(`🎧 טון עירנות ${freq}Hz הופעל`);
+  });
+});
+
+function addLog(msg){
+  const log = document.getElementById('log');
+  const div = document.createElement('div');
+  const time = new Date().toLocaleTimeString('he-IL');
+  div.innerHTML = `<span>[${time}]</span> ${msg}`;
+  log.prepend(div);
+  while(log.children.length > 30) log.removeChild(log.lastChild);
+}
+
+// ---------- Idle detection ----------
+let idleThresholdMs = 10000;
+let idleActive = false;
+let lastActivity = Date.now();
+let idleInterval = null;
+
+const idleThresholdSlider = document.getElementById('idleThreshold');
+const idleVal = document.getElementById('idleVal');
+idleThresholdSlider.addEventListener('input', ()=>{
+  idleThresholdMs = idleThresholdSlider.value * 1000;
+  idleVal.textContent = idleThresholdSlider.value + ' שניות';
+  resetIdleTimer();
+});
+
+function resetIdleTimer(){
+  lastActivity = Date.now();
+}
+
+['mousemove','mousedown','keydown','wheel','touchstart'].forEach(evt=>{
+  window.addEventListener(evt, ()=>{
+    if(idleActive){
+      if(idleAlarmActive) stopIdleSiren();
+      resetIdleTimer();
+    }
+  });
+});
+
+function formatTime(ms){
+  const totalSec = Math.max(0, Math.ceil(ms/1000));
+  const m = String(Math.floor(totalSec/60)).padStart(2,'0');
+  const s = String(totalSec%60).padStart(2,'0');
+  return `${m}:${s}`;
+}
+
+const timerEl = document.getElementById('timer');
+const idleBtn = document.getElementById('idleBtn');
+const idleDot = document.getElementById('idleDot');
+const idleStatus = document.getElementById('idleStatus');
+
+let idleAlarmActive = false;
+let idleAlarmLevel = 0;
+let idleSirenTimeout = null;
+
+function tickIdle(){
+  if(idleAlarmActive) return; // siren loop is handling itself
+  const elapsed = Date.now() - lastActivity;
+  const remaining = idleThresholdMs - elapsed;
+  timerEl.textContent = formatTime(remaining);
+  timerEl.classList.toggle('warn', remaining < 5000);
+  if(remaining <= 0){
+    startIdleSiren();
+  }
+}
+
+function startIdleSiren(){
+  idleAlarmActive = true;
+  idleAlarmLevel = 0;
+  timerEl.textContent = '🚨';
+  timerEl.classList.add('warn');
+  addLog('🚨 חוסר פעילות ממושך — סירנה מתחילה, תתגבר עד שתזוז');
+  idleSirenLoop();
+}
+
+function idleSirenLoop(){
+  if(!idleAlarmActive) return;
+  idleAlarmLevel++;
+  // gets longer (more "painful") and higher pitched as it climbs, with a sane cap so it doesn't clip
+  const dur = Math.min(1400, 180 + idleAlarmLevel * 90);
+  const freq = Math.min(1250, 320 + idleAlarmLevel * 35);
+  const type = idleAlarmLevel % 2 === 0 ? 'sawtooth' : 'square';
+  beep(freq, dur, type);
+  if(idleAlarmLevel % 5 === 0) addLog(`🔊 הסירנה מתגברת — רמה ${idleAlarmLevel}`);
+  idleSirenTimeout = setTimeout(idleSirenLoop, dur + 120);
+}
+
+function stopIdleSiren(){
+  if(!idleAlarmActive) return;
+  idleAlarmActive = false;
+  clearTimeout(idleSirenTimeout);
+  idleAlarmLevel = 0;
+  timerEl.classList.remove('warn');
+  addLog('✅ זוהתה תזוזה — הסירנה נעצרה');
+}
+
+idleBtn.addEventListener('click', ()=>{
+  idleActive = !idleActive;
+  if(idleActive){
+    resetIdleTimer();
+    idleInterval = setInterval(tickIdle, 250);
+    idleBtn.textContent = '⏸ עצור מעקב פעילות';
+    idleDot.classList.add('live');
+    idleStatus.textContent = 'פעיל';
+    addLog('מעקב פעילות הופעל');
+  } else {
+    clearInterval(idleInterval);
+    stopIdleSiren();
+    idleBtn.textContent = '▶ הפעל מעקב פעילות';
+    idleDot.classList.remove('live');
+    idleStatus.textContent = 'כבוי';
+    timerEl.textContent = formatTime(idleThresholdMs);
+    timerEl.classList.remove('warn');
+    addLog('מעקב פעילות נעצר');
+  }
+});
+timerEl.textContent = formatTime(idleThresholdMs);
+
+// ---------- Camera motion detection ----------
+const video = document.getElementById('video');
+const camBtn = document.getElementById('camBtn');
+const motionDot = document.getElementById('motionDot');
+const motionText = document.getElementById('motionText');
+const sensSlider = document.getElementById('sensitivity');
+const sensVal = document.getElementById('sensVal');
+
+sensSlider.addEventListener('input', ()=>{ sensVal.textContent = sensSlider.value; });
+
+let stream = null;
+let camActive = false;
+let motionCanvas = document.createElement('canvas');
+let motionCtx = motionCanvas.getContext('2d', {willReadFrequently:true});
+let prevFrame = null;
+let motionCooldown = false;
+const MOTION_W = 160, MOTION_H = 120;
+motionCanvas.width = MOTION_W;
+motionCanvas.height = MOTION_H;
+
+async function startCamera(){
+  try{
+    stream = await navigator.mediaDevices.getUserMedia({ video: { width:320, height:240 }, audio:false });
+    video.srcObject = stream;
+    camActive = true;
+    camBtn.textContent = '⏹ כבה מצלמה';
+    addLog('מצלמה הופעלה');
+    requestAnimationFrame(motionLoop);
+  }catch(e){
+    addLog('⚠️ לא ניתן לגשת למצלמה: ' + e.message);
+    alert('לא הצלחתי לגשת למצלמה. ודא שנתת הרשאה בדפדפן.');
+  }
+}
+
+function stopCamera(){
+  if(stream){
+    stream.getTracks().forEach(t=>t.stop());
+  }
+  camActive = false;
+  prevFrame = null;
+  camBtn.textContent = '📷 הפעל מצלמה';
+  motionDot.classList.remove('on');
+  motionText.textContent = 'כבוי';
+  addLog('מצלמה כובתה');
+}
+
+camBtn.addEventListener('click', ()=>{
+  if(camActive) stopCamera(); else startCamera();
+});
+
+function motionLoop(){
+  if(!camActive) return;
+  if(video.readyState === video.HAVE_ENOUGH_DATA){
+    motionCtx.drawImage(video, 0, 0, MOTION_W, MOTION_H);
+    const frame = motionCtx.getImageData(0, 0, MOTION_W, MOTION_H);
+    if(prevFrame){
+      let diffCount = 0;
+      const data1 = frame.data, data2 = prevFrame.data;
+      for(let i=0; i<data1.length; i+=16){ // sample every 4th pixel
+        const diff = Math.abs(data1[i]-data2[i]) + Math.abs(data1[i+1]-data2[i+1]) + Math.abs(data1[i+2]-data2[i+2]);
+        if(diff > 60) diffCount++;
+      }
+      const threshold = (41 - parseInt(sensSlider.value)) * 8; // lower sens value -> need more diff pixels... wait invert
+      const sens = parseInt(sensSlider.value);
+      const requiredDiff = Math.max(5, 120 - sens*2.5); // higher sens -> lower requiredDiff
+      const motionDetected = diffCount > requiredDiff;
+
+      motionDot.classList.toggle('on', motionDetected);
+      motionText.textContent = motionDetected ? 'תנועה!' : 'ללא תנועה';
+
+      if(motionDetected && !motionCooldown){
+        beep(1046, 200, 'triangle');
+        addLog('🎥 זוהתה תנועה במצלמה — צפצוף');
+        motionCooldown = true;
+        setTimeout(()=>{ motionCooldown = false; }, 2000);
+      }
+    }
+    prevFrame = frame;
+  }
+  requestAnimationFrame(motionLoop);
+}
+
+// ---------- Eye / alertness (brightness-drop proxy) ----------
+const eyeBtn = document.getElementById('eyeBtn');
+const eyeDot = document.getElementById('eyeDot');
+const eyeStatus = document.getElementById('eyeStatus');
+const brightFill = document.getElementById('brightFill');
+const dropSlider = document.getElementById('dropThreshold');
+const dropVal = document.getElementById('dropVal');
+const sustainSlider = document.getElementById('sustainThreshold');
+const sustainVal = document.getElementById('sustainVal');
+
+dropSlider.addEventListener('input', ()=>{ dropVal.textContent = dropSlider.value + '%'; });
+sustainSlider.addEventListener('input', ()=>{ sustainVal.textContent = (sustainSlider.value/10) + ' שניות'; });
+
+let eyeActive = false;
+let baseline = null;
+let dropStartTime = null;
+let eyeWarmup = 0; // frames to skip while baseline stabilizes
+let alertOpen = false;
+let currentlyDropped = false; // true = "eyes closed" (camera OR demo key)
+const demoCheckbox = document.getElementById('demoModeCheckbox');
+let demoMode = false;
+
+demoCheckbox.addEventListener('change', ()=>{
+  demoMode = demoCheckbox.checked;
+  document.getElementById('brightFill').parentElement.parentElement.style.opacity = demoMode ? '0.4' : '1';
+  addLog(demoMode ? '🎮 מצב הדגמה (בלי מצלמה) הופעל' : '📷 חזרה למצב מצלמה');
+});
+
+// demo mode: hold spacebar to simulate closed eyes
+window.addEventListener('keydown', (e)=>{
+  if(demoMode && eyeActive && e.code === 'Space'){
+    e.preventDefault();
+    currentlyDropped = true;
+  }
+});
+window.addEventListener('keyup', (e)=>{
+  if(demoMode && eyeActive && e.code === 'Space'){
+    e.preventDefault();
+    currentlyDropped = false;
+  }
+});
+
+const overlay = document.getElementById('alertOverlay');
+const alertTitle = document.getElementById('alertTitle');
+const alertSub = document.getElementById('alertSub');
+const alertCountdown = document.getElementById('alertCountdown');
+const confirmBtn = document.getElementById('confirmBtn');
+
+let countdownInterval = null;
+let alarmInterval = null;
+let escalateInterval = null;
+const CONFIRM_SECONDS = 8;
+
+function getCenterBrightness(){
+  // sample central region assumed to contain the face
+  const x0 = Math.floor(MOTION_W*0.32), x1 = Math.floor(MOTION_W*0.68);
+  const y0 = Math.floor(MOTION_H*0.18), y1 = Math.floor(MOTION_H*0.75);
+  const img = motionCtx.getImageData(x0, y0, x1-x0, y1-y0).data;
+  let sum = 0, count = 0;
+  for(let i=0; i<img.length; i+=8){
+    sum += 0.299*img[i] + 0.587*img[i+1] + 0.114*img[i+2];
+    count++;
+  }
+  return sum / count;
+}
+
+function cameraBrightnessTick(){
+  if(!camActive || video.readyState !== video.HAVE_ENOUGH_DATA) return;
+  const brightness = getCenterBrightness(); // 0-255
+  const pct = Math.min(100, Math.round((brightness/220)*100));
+  brightFill.style.width = pct + '%';
+
+  if(eyeWarmup < 15){
+    eyeWarmup++;
+    if(baseline === null) baseline = brightness;
+    else baseline = baseline*0.7 + brightness*0.3;
+    brightFill.classList.remove('low');
+    currentlyDropped = false;
+    return;
+  }
+
+  const dropPct = parseInt(dropSlider.value)/100;
+  const dropped = brightness < baseline * (1 - dropPct);
+  brightFill.classList.toggle('low', dropped);
+  currentlyDropped = dropped;
+
+  if(!dropped && !alertOpen){
+    baseline = baseline*0.98 + brightness*0.02;
+  }
+}
+
+function monitorTick(){
+  if(!eyeActive) return;
+  const sustainMs = (sustainSlider.value/10) * 1000;
+
+  if(currentlyDropped){
+    if(dropStartTime === null) dropStartTime = Date.now();
+    if(!alertOpen && Date.now() - dropStartTime > sustainMs){
+      openAlert();
+    }
+  } else {
+    dropStartTime = null;
+  }
+}
+
+function eyeTick(){
+  if(!demoMode) cameraBrightnessTick();
+  monitorTick();
+}
+
+let eyeInterval = null;
+
+eyeBtn.addEventListener('click', ()=>{
+  if(!demoMode && !camActive){
+    alert('אין לך מצלמה מופעלת. סמן את "מצב הדגמה" למטה כדי להשתמש ברווח (Space) במקום.');
+    return;
+  }
+  eyeActive = !eyeActive;
+  if(eyeActive){
+    baseline = null;
+    eyeWarmup = 0;
+    dropStartTime = null;
+    currentlyDropped = false;
+    eyeInterval = setInterval(eyeTick, 200);
+    eyeBtn.textContent = '⏸ עצור בדיקת ערנות';
+    eyeDot.classList.add('live');
+    eyeStatus.textContent = demoMode ? 'פעיל (מצב הדגמה)' : 'פעיל';
+    addLog('בדיקת ערנות הופעלה' + (demoMode ? ' (מצב הדגמה - רווח)' : ''));
+  } else {
+    clearInterval(eyeInterval);
+    eyeBtn.textContent = '▶ הפעל בדיקת ערנות';
+    eyeDot.classList.remove('live');
+    eyeStatus.textContent = 'כבוי';
+    brightFill.style.width = '0%';
+    brightFill.classList.remove('low');
+    addLog('בדיקת ערנות נעצרה');
+  }
+});
+
+function openAlert(){
+  alertOpen = true;
+  overlay.classList.add('show');
+  overlay.classList.remove('alarm');
+  alertTitle.textContent = '⚠️ נראה שאתה עוצם עיניים...';
+  alertSub.textContent = 'תאשר שאתה ער לפני שהזמן נגמר';
+  addLog('👁️ זוהתה עצימת עיניים ממושכת — נדרש אישור');
+
+  let remaining = CONFIRM_SECONDS;
+  alertCountdown.textContent = String(remaining).padStart(2,'0');
+  beep(523, 200, 'sine');
+
+  countdownInterval = setInterval(()=>{
+    remaining--;
+    alertCountdown.textContent = String(Math.max(0,remaining)).padStart(2,'0');
+    if(remaining <= 0){
+      clearInterval(countdownInterval);
+      startAlarm();
+    }
+  }, 1000);
+}
+
+function startAlarm(){
+  overlay.classList.add('alarm');
+  alertTitle.textContent = '🚨 אזעקה! תאשר עכשיו';
+  alertSub.textContent = 'לא אישרת בזמן — לחץ למטה כדי לעצור';
+  alertCountdown.textContent = '🚨';
+  addLog('🚨 לא אושר בזמן — אזעקה מתמשכת (אסקלציה כל 10 שניות)');
+
+  let level = 1; // escalation level, climbs every 10s, no ceiling on how loud/fast it FEELS
+  let toggle = false;
+
+  function playAlarmTick(){
+    const freq = toggle ? (700 + level*80) : (1100 + level*100);
+    const dur = Math.max(120, 320 - level*15);
+    beep(freq, dur, level % 2 === 0 ? 'square' : 'sawtooth');
+    toggle = !toggle;
+  }
+
+  const intervalMs = () => Math.max(90, 350 - level*25); // gets faster each level
+  function scheduleNext(){
+    alarmInterval = setTimeout(()=>{
+      playAlarmTick();
+      scheduleNext();
+    }, intervalMs());
+  }
+  scheduleNext();
+
+  escalateInterval = setInterval(()=>{
+    level++;
+    alertSub.textContent = `לא אישרת! עוצמה ${level} — לחץ עכשיו כדי לעצור`;
+    addLog(`🔥 אסקלציית אזעקה — רמה ${level}`);
+    // extra burst of beeps on every escalation
+    for(let i=0;i<3;i++){
+      setTimeout(()=>beep(1400 + level*50, 150, 'sawtooth'), i*180);
+    }
+  }, 10000);
+}
+
+function closeAlert(confirmed){
+  alertOpen = false;
+  overlay.classList.remove('show','alarm');
+  clearInterval(countdownInterval);
+  clearTimeout(alarmInterval);
+  clearInterval(escalateInterval);
+  dropStartTime = null;
+  currentlyDropped = false;
+  eyeWarmup = 0; // re-warm baseline after confirm
+  baseline = null;
+  if(confirmed) addLog('✅ אושרה ערנות ע"י המשתמש');
+}
+
+confirmBtn.addEventListener('click', ()=>closeAlert(true));
+
+// ---------- Quick "stay awake" timer buttons ----------
+const quickTimerStatus = document.getElementById('quickTimerStatus');
+let quickTimerHandle = null;
+let quickTimerTickHandle = null;
+
+document.querySelectorAll('[data-mins]').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    const mins = parseInt(btn.dataset.mins);
+    startQuickTimer(mins);
+  });
+});
+
+function startQuickTimer(mins){
+  clearTimeout(quickTimerHandle);
+  clearInterval(quickTimerTickHandle);
+  let remainingSec = mins * 60;
+  addLog(`⏱️ טיימר "תשאיר אותי ער" הופעל ל-${mins} דקות`);
+  quickTimerStatus.textContent = `⏳ נותרו ${formatTime(remainingSec*1000)} עד בדיקת ערנות`;
+
+  quickTimerTickHandle = setInterval(()=>{
+    remainingSec--;
+    if(remainingSec <= 0){
+      clearInterval(quickTimerTickHandle);
+      quickTimerStatus.textContent = 'הזמן נגמר — נדרש אישור';
+      if(!alertOpen) openAlert();
+    } else {
+      quickTimerStatus.textContent = `⏳ נותרו ${formatTime(remainingSec*1000)} עד בדיקת ערנות`;
+    }
+  }, 1000);
+}
+</script>
+</body>
+</html>
